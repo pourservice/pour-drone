@@ -1,0 +1,1094 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>POUR 드론 진단 관리 시스템</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.min.css">
+<style>
+  :root{
+    --navy:#1F3864;--navy-deep:#142647;--navy-soft:#2E4A7B;
+    --gold:#E8B130;--blue:#3B6CB7;--blue-light:#D9E2F3;--blue-soft:#EEF3FB;
+    --bg:#F5F7FB;--paper:#FFFFFF;--ink:#1A1F2E;--ink-soft:#5A6478;--ink-mute:#8B95A8;
+    --line:#E1E6EF;--line-soft:#EEF1F6;
+    --green:#1F8A5F;--green-soft:#E3F4EC;
+    --orange:#E07B26;--orange-soft:#FCEFE0;
+    --red:#C53030;--red-soft:#FBEAEA;
+    --purple:#6B46C1;--purple-soft:#EFE9FA;
+    --shadow-sm:0 1px 2px rgba(20,38,71,.06),0 1px 3px rgba(20,38,71,.04);
+    --shadow-md:0 4px 12px rgba(20,38,71,.06),0 2px 4px rgba(20,38,71,.04);
+    --shadow-lg:0 12px 32px rgba(20,38,71,.10),0 4px 12px rgba(20,38,71,.06);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html,body{font-family:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;line-height:1.5;font-size:14px;}
+  button,input,select,textarea{font-family:inherit;font-size:inherit;color:inherit;}
+  button{cursor:pointer;border:none;background:none;}
+  input,select,textarea{outline:none;}
+  .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+  .sidebar{background:linear-gradient(180deg,var(--navy) 0%,var(--navy-deep) 100%);color:#fff;padding:24px 0;position:sticky;top:0;height:100vh;overflow-y:auto;}
+  .brand{display:flex;align-items:center;gap:10px;padding:0 20px 24px;border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:16px;}
+  .brand-mark{width:36px;height:36px;border-radius:8px;background:var(--gold);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;letter-spacing:-1px;}
+  .brand-title{font-size:13px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;}
+  .brand-sub{font-size:10px;color:rgba(255,255,255,.6);margin-top:2px;letter-spacing:1px;white-space:nowrap;}
+  .nav-section{padding:8px 12px;}
+  .nav-label{font-size:10px;color:rgba(255,255,255,.4);font-weight:700;letter-spacing:2px;padding:8px 12px 4px;}
+  .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:6px;color:rgba(255,255,255,.75);font-size:13px;font-weight:500;cursor:pointer;transition:all .15s;margin-bottom:2px;}
+  .nav-item:hover{background:rgba(255,255,255,.06);color:#fff;}
+  .nav-item.active{background:rgba(232,177,48,.12);color:var(--gold);font-weight:700;}
+  .nav-item .count{margin-left:auto;font-size:11px;font-weight:700;background:rgba(255,255,255,.1);padding:2px 7px;border-radius:10px;color:rgba(255,255,255,.85);}
+  .nav-item.active .count{background:rgba(232,177,48,.2);color:var(--gold);}
+  .nav-icon{width:16px;height:16px;flex-shrink:0;}
+  .sidebar-foot{margin-top:auto;padding:16px 20px;font-size:10px;color:rgba(255,255,255,.4);border-top:1px solid rgba(255,255,255,.08);}
+  .main{padding:28px 32px 60px;}
+  .main-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;gap:20px;flex-wrap:wrap;}
+  .page-title{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--ink);}
+  .page-sub{font-size:12px;color:var(--ink-soft);margin-top:4px;}
+  .page-actions{display:flex;gap:8px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;transition:all .15s;border:1px solid transparent;}
+  .btn-primary{background:var(--navy);color:#fff;}
+  .btn-primary:hover{background:var(--navy-deep);box-shadow:var(--shadow-md);}
+  .btn-secondary{background:#fff;color:var(--ink);border-color:var(--line);}
+  .btn-secondary:hover{background:var(--bg);border-color:var(--ink-mute);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);}
+  .btn-ghost:hover{background:var(--line-soft);color:var(--ink);}
+  .btn-danger{background:#fff;color:var(--red);border-color:var(--red-soft);}
+  .btn-danger:hover{background:var(--red-soft);}
+  .btn .ic{width:14px;height:14px;}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px;}
+  .stat{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 20px;box-shadow:var(--shadow-sm);position:relative;overflow:hidden;}
+  .stat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--navy);}
+  .stat.gold::before{background:var(--gold);}
+  .stat.green::before{background:var(--green);}
+  .stat.orange::before{background:var(--orange);}
+  .stat-label{font-size:11px;color:var(--ink-soft);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px;}
+  .stat-value{font-size:26px;font-weight:800;color:var(--ink);letter-spacing:-1px;line-height:1.1;}
+  .stat-value .unit{font-size:13px;font-weight:600;color:var(--ink-soft);margin-left:2px;}
+  .stat-meta{font-size:11px;color:var(--ink-mute);margin-top:6px;}
+  .pipeline{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:20px 22px;margin-bottom:24px;box-shadow:var(--shadow-sm);}
+  .section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+  .section-title{font-size:14px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:8px;}
+  .section-title::before{content:"";width:3px;height:14px;background:var(--gold);}
+  .pipeline-flow{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;}
+  .pipe-stage{text-align:center;padding:12px 6px 10px;border-radius:8px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:all .15s;}
+  .pipe-stage:hover{transform:translateY(-1px);box-shadow:var(--shadow-md);}
+  .pipe-stage.has{background:var(--paper);border-color:var(--blue);}
+  .pipe-stage-num{font-size:22px;font-weight:800;color:var(--ink);line-height:1;letter-spacing:-1px;}
+  .pipe-stage.has .pipe-stage-num{color:var(--navy);}
+  .pipe-stage.empty .pipe-stage-num{color:var(--ink-mute);}
+  .pipe-stage-label{font-size:11px;color:var(--ink-soft);font-weight:600;margin-top:4px;letter-spacing:-.2px;}
+  .pipe-stage.has .pipe-stage-label{color:var(--ink);font-weight:700;}
+  .alerts-row{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin-bottom:24px;}
+  .alert-card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:18px 22px;box-shadow:var(--shadow-sm);}
+  .alert-list{margin-top:10px;}
+  .alert-item{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px dashed var(--line-soft);font-size:12.5px;cursor:pointer;transition:all .15s;}
+  .alert-item:hover{padding-left:6px;color:var(--navy);}
+  .alert-item:last-child{border-bottom:none;}
+  .alert-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .alert-dot.warn{background:var(--orange);}
+  .alert-dot.crit{background:var(--red);}
+  .alert-dot.info{background:var(--blue);}
+  .alert-name{font-weight:700;}
+  .alert-meta{color:var(--ink-mute);font-size:11px;margin-left:auto;}
+  .alert-empty{text-align:center;color:var(--ink-mute);font-size:12px;padding:24px 0;}
+  .filter-bar{background:var(--paper);border:1px solid var(--line);border-radius:10px 10px 0 0;padding:14px 20px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:none;box-shadow:var(--shadow-sm);}
+  .search-input{flex:1;min-width:200px;padding:9px 14px 9px 36px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:13px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238B95A8' stroke-width='2.5' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='m21 21-4.3-4.3'/></svg>");background-repeat:no-repeat;background-position:12px center;background-size:14px;}
+  .search-input:focus{border-color:var(--blue);background:#fff;}
+  .filter-select{padding:9px 32px 9px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:13px;font-weight:600;color:var(--ink);appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6478' stroke-width='2' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 10px center;background-size:12px;cursor:pointer;}
+  .table-wrap{background:var(--paper);border:1px solid var(--line);border-radius:0 0 10px 10px;overflow:hidden;box-shadow:var(--shadow-sm);}
+  table{width:100%;border-collapse:collapse;}
+  thead th{background:var(--bg);text-align:left;padding:11px 16px;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:1px;text-transform:uppercase;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none;}
+  thead th.sortable{cursor:pointer;}
+  thead th.sortable:hover{color:var(--ink);background:var(--line-soft);}
+  thead th .sort-arrow{margin-left:4px;font-size:9px;color:var(--ink-mute);opacity:.5;}
+  thead th.sort-asc .sort-arrow,thead th.sort-desc .sort-arrow{opacity:1;color:var(--navy);}
+  tbody td{padding:14px 16px;border-bottom:1px solid var(--line-soft);font-size:13px;vertical-align:middle;}
+  tbody tr{cursor:pointer;transition:background .12s;}
+  tbody tr:hover{background:var(--blue-soft);}
+  tbody tr:last-child td{border-bottom:none;}
+  .cell-name{font-weight:700;color:var(--ink);}
+  .cell-name-sub{font-size:11px;color:var(--ink-mute);font-weight:500;margin-top:2px;}
+  .cell-money{font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink);}
+  .cell-money-sub{font-size:11px;color:var(--ink-mute);font-weight:500;margin-top:2px;}
+  .cell-date{font-variant-numeric:tabular-nums;color:var(--ink-soft);font-size:12px;}
+  .cell-empty{color:var(--ink-mute);font-style:italic;font-size:12px;}
+  .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:12px;font-size:11px;font-weight:700;white-space:nowrap;letter-spacing:-.2px;}
+  .badge::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor;}
+  .badge-inquiry{background:#E8EEF8;color:#4A6BB0;}
+  .badge-quote{background:#DCE8F7;color:#2563B5;}
+  .badge-contract{background:var(--purple-soft);color:var(--purple);}
+  .badge-scheduled{background:var(--orange-soft);color:var(--orange);}
+  .badge-shot{background:#FEF3CD;color:#A88016;}
+  .badge-report{background:var(--green-soft);color:var(--green);}
+  .badge-paid{background:#D4ECE0;color:#0E6B43;}
+  .badge-cancel{background:#EDEFF3;color:#6B7280;}
+  .empty-state{text-align:center;padding:60px 20px;color:var(--ink-mute);}
+  .empty-state-icon{font-size:48px;margin-bottom:12px;opacity:.4;}
+  .empty-state-title{font-size:16px;font-weight:700;color:var(--ink-soft);margin-bottom:6px;}
+  .empty-state-desc{font-size:13px;}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(20,38,71,.45);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;animation:fadeIn .15s;}
+  .modal-backdrop.show{display:flex;}
+  @keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+  .modal{background:var(--paper);border-radius:14px;box-shadow:var(--shadow-lg);width:100%;max-width:760px;max-height:90vh;display:flex;flex-direction:column;animation:slideUp .2s;}
+  @keyframes slideUp{from{transform:translateY(8px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+  .modal-head{padding:20px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;}
+  .modal-title{font-size:17px;font-weight:800;letter-spacing:-.4px;}
+  .modal-close{width:30px;height:30px;border-radius:6px;display:flex;align-items:center;justify-content:center;color:var(--ink-mute);font-size:18px;}
+  .modal-close:hover{background:var(--line-soft);color:var(--ink);}
+  .modal-body{padding:22px 26px;overflow-y:auto;flex:1;}
+  .form-section{margin-bottom:22px;}
+  .form-section-title{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--navy);text-transform:uppercase;padding-bottom:8px;margin-bottom:12px;border-bottom:1px solid var(--line-soft);}
+  .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;}
+  .form-grid.cols-3{grid-template-columns:1fr 1fr 1fr;}
+  .form-grid.cols-1{grid-template-columns:1fr;}
+  .form-field{display:flex;flex-direction:column;gap:5px;}
+  .form-label{font-size:11.5px;font-weight:700;color:var(--ink-soft);letter-spacing:-.2px;}
+  .form-label .req{color:var(--red);margin-left:2px;}
+  .form-input,.form-select,.form-textarea{padding:9px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;font-size:13px;transition:border-color .12s;}
+  .form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(59,108,183,.1);}
+  .form-textarea{resize:vertical;min-height:60px;font-family:inherit;}
+  .form-select{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6478' stroke-width='2' stroke-linecap='round'><path d='m6 9 6 6 6-6'/></svg>");background-repeat:no-repeat;background-position:right 10px center;background-size:12px;padding-right:32px;cursor:pointer;}
+  .input-with-suffix{position:relative;}
+  .input-with-suffix .form-input{padding-right:40px;}
+  .input-suffix{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--ink-mute);font-weight:700;pointer-events:none;}
+  .modal-foot{padding:14px 26px;border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;background:var(--bg);border-radius:0 0 14px 14px;}
+  .modal-foot .btn-group{display:flex;gap:8px;}
+  .detail-row{display:grid;grid-template-columns:120px 1fr;padding:10px 14px;border-bottom:1px solid var(--line-soft);background:#fff;}
+  .detail-label{font-size:11px;color:var(--ink-soft);font-weight:700;letter-spacing:.5px;}
+  .detail-value{font-size:13px;color:var(--ink);font-weight:600;}
+  .detail-value.empty{color:var(--ink-mute);font-weight:400;font-style:italic;}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:#fff;padding:11px 18px;border-radius:8px;font-size:13px;font-weight:600;box-shadow:var(--shadow-lg);transform:translateY(80px);opacity:0;transition:all .25s ease;z-index:200;display:flex;align-items:center;gap:8px;}
+  .toast.show{transform:translateY(0);opacity:1;}
+  .toast.success{background:var(--green);}
+  .toast.error{background:var(--red);}
+  .row-pin{display:inline-block;width:3px;height:14px;border-radius:2px;background:var(--gold);margin-right:8px;vertical-align:-2px;}
+  /* ===== Calendar ===== */
+  #view-calendar{display:none;}
+  #view-list{display:block;}
+  .cal-wrap{background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-sm);overflow:hidden;}
+  .cal-header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line);background:var(--paper);}
+  .cal-month{font-size:18px;font-weight:800;color:var(--ink);letter-spacing:-.5px;}
+  .cal-nav{display:flex;gap:6px;align-items:center;}
+  .cal-nav-btn{width:32px;height:32px;border-radius:7px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);background:#fff;color:var(--ink-soft);transition:all .15s;cursor:pointer;}
+  .cal-nav-btn:hover{border-color:var(--navy);color:var(--navy);background:var(--blue-soft);}
+  .cal-today-btn{padding:6px 14px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;font-weight:700;color:var(--ink-soft);cursor:pointer;transition:all .15s;}
+  .cal-today-btn:hover{border-color:var(--navy);color:var(--navy);background:var(--blue-soft);}
+  .cal-legend{display:flex;align-items:center;gap:14px;}
+  .cal-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-soft);font-weight:600;}
+  .cal-legend-dot{width:8px;height:8px;border-radius:50%;}
+  .cal-grid-head{display:grid;grid-template-columns:repeat(7,1fr);background:var(--bg);border-bottom:1px solid var(--line);}
+  .cal-dow{text-align:center;padding:9px 4px;font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.5px;}
+  .cal-dow:first-child{color:#C53030;}
+  .cal-dow:last-child{color:#3B6CB7;}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);}
+  .cal-cell{min-height:110px;border-right:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);padding:8px 6px 6px;position:relative;transition:background .1s;}
+  .cal-cell:hover{background:var(--blue-soft);}
+  .cal-cell:nth-child(7n){border-right:none;}
+  .cal-cell.other-month .cal-day-num{color:var(--ink-mute);}
+  .cal-cell.other-month{background:#fafbfd;}
+  .cal-cell.is-today{background:#f0f4ff;}
+  .cal-cell.is-today .cal-day-num{background:var(--navy);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+  .cal-cell.is-sunday .cal-day-num{color:#C53030;}
+  .cal-cell.is-saturday .cal-day-num{color:#3B6CB7;}
+  .cal-day-num{font-size:12px;font-weight:700;color:var(--ink-soft);margin-bottom:4px;line-height:1;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+  .cal-events{display:flex;flex-direction:column;gap:3px;}
+  .cal-event{
+    padding:3px 6px;border-radius:4px;font-size:11px;font-weight:700;
+    cursor:pointer;transition:all .12s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    border-left:3px solid transparent;
+    line-height:1.4;
+  }
+  .cal-event:hover{filter:brightness(.93);transform:translateX(1px);}
+  .cal-event.ev-scheduled{background:#FEF4DC;color:#8a6010;border-left-color:var(--gold);}
+  .cal-event.ev-shot{background:var(--green-soft);color:#0e6b43;border-left-color:var(--green);}
+  .cal-event.ev-cancel{background:#EDEFF3;color:#6B7280;border-left-color:#9ca3af;}
+  .cal-event .ev-sub{font-size:10px;font-weight:500;opacity:.75;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cal-more{font-size:10px;color:var(--blue);font-weight:700;padding:2px 6px;cursor:pointer;}
+  .cal-more:hover{text-decoration:underline;}
+  /* month summary below calendar */
+  .cal-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px;}
+  .cal-sum-card{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:16px 18px;box-shadow:var(--shadow-sm);}
+  .cal-sum-label{font-size:11px;font-weight:700;color:var(--ink-soft);letter-spacing:.8px;margin-bottom:6px;}
+  .cal-sum-val{font-size:20px;font-weight:800;color:var(--ink);letter-spacing:-1px;}
+  .cal-sum-val .unit{font-size:12px;font-weight:600;color:var(--ink-soft);margin-left:2px;}
+
+  ::-webkit-scrollbar{width:8px;height:8px;}
+  ::-webkit-scrollbar-track{background:transparent;}
+  ::-webkit-scrollbar-thumb{background:#CBD5DD;border-radius:4px;}
+  ::-webkit-scrollbar-thumb:hover{background:#94A3B5;}
+  @media(max-width:1100px){.stats{grid-template-columns:repeat(2,1fr);}.pipeline-flow{grid-template-columns:repeat(4,1fr);}.alerts-row{grid-template-columns:1fr;}}
+  @media(max-width:780px){.app{grid-template-columns:1fr;}.sidebar{display:none;}.main{padding:20px 16px 40px;}.form-grid,.form-grid.cols-3{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">P</div>
+      <div>
+        <div class="brand-title">POUR 드론관리</div>
+        <div class="brand-sub">SERVICE OPS</div>
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">현장 관리</div>
+      <div class="nav-item active" data-filter="all">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        전체 현장 <span class="count" id="nav-count-all">0</span>
+      </div>
+      <div class="nav-item" data-filter="active">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        진행 중 <span class="count" id="nav-count-active">0</span>
+      </div>
+      <div class="nav-item" data-filter="inquiry">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        문의 단계 <span class="count" id="nav-count-inquiry">0</span>
+      </div>
+      <div class="nav-item" data-filter="done">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        정산 완료 <span class="count" id="nav-count-done">0</span>
+      </div>
+      <div class="nav-item" id="nav-calendar" data-view="calendar">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        현장 캘린더
+      </div>
+    </div>
+    <div class="nav-section">
+      <div class="nav-label">데이터</div>
+      <div class="nav-item" id="btn-export">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        CSV 내보내기
+      </div>
+      <div class="nav-item" id="btn-import">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        JSON 가져오기
+        <input type="file" id="import-file" accept=".json" style="display:none">
+      </div>
+      <div class="nav-item" id="btn-backup">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+        백업 (JSON)
+      </div>
+    </div>
+    <div class="sidebar-foot">POUR공법 · 서비스운영본부<br>Drone Mgmt v1.0 · 2026</div>
+  </aside>
+
+  <main class="main">
+    <header class="main-header">
+      <div>
+        <h1 class="page-title" id="page-title">전체 현장</h1>
+        <div class="page-sub" id="page-sub">드론 진단 현장의 문의·진행·정산을 관리합니다</div>
+      </div>
+      <div class="page-actions">
+        <button class="btn btn-secondary" id="btn-add-sample">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          예시 추가
+        </button>
+        <button class="btn btn-primary" id="btn-add">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+          신규 현장 등록
+        </button>
+      </div>
+    </header>
+
+    <!-- ===== LIST VIEW ===== -->
+    <div id="view-list">
+    <section class="stats">
+      <div class="stat">
+        <div class="stat-label">진행 중 현장</div>
+        <div class="stat-value" id="s-active">0<span class="unit">건</span></div>
+        <div class="stat-meta">계약 ~ 보고서 단계</div>
+      </div>
+      <div class="stat gold">
+        <div class="stat-label">이번 달 계약</div>
+        <div class="stat-value" id="s-month-contract">0<span class="unit">원</span></div>
+        <div class="stat-meta">금월 신규 계약 합계</div>
+      </div>
+      <div class="stat green">
+        <div class="stat-label">이번 달 정산 완료</div>
+        <div class="stat-value" id="s-month-paid">0<span class="unit">원</span></div>
+        <div class="stat-meta">금월 입금 합계</div>
+      </div>
+      <div class="stat orange">
+        <div class="stat-label">대기 중 문의</div>
+        <div class="stat-value" id="s-inquiry">0<span class="unit">건</span></div>
+        <div class="stat-meta">문의 + 견적 단계</div>
+      </div>
+    </section>
+
+    <section class="pipeline">
+      <div class="section-head">
+        <h2 class="section-title">단계별 파이프라인</h2>
+        <span style="font-size:11px;color:var(--ink-mute);">단계 클릭 시 필터링</span>
+      </div>
+      <div class="pipeline-flow" id="pipeline-flow"></div>
+    </section>
+
+    <section class="alerts-row">
+      <div class="alert-card">
+        <div class="section-head"><h2 class="section-title">주의 항목</h2></div>
+        <div class="alert-list" id="alert-list"></div>
+      </div>
+      <div class="alert-card">
+        <div class="section-head"><h2 class="section-title">다가오는 일정</h2></div>
+        <div class="alert-list" id="upcoming-list"></div>
+      </div>
+    </section>
+
+    <div class="filter-bar">
+      <input type="text" class="search-input" id="search" placeholder="현장명, 시공사, 주소 검색…">
+      <select class="filter-select" id="filter-stage"><option value="">전체 단계</option></select>
+      <select class="filter-select" id="filter-drone"><option value="">전체 드론업체</option></select>
+      <span style="font-size:12px;color:var(--ink-mute);margin-left:auto;" id="result-count"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table id="table">
+        <thead>
+          <tr>
+            <th class="sortable" data-sort="현장명">현장명 <span class="sort-arrow">▲</span></th>
+            <th>시공사</th>
+            <th>단계</th>
+            <th class="sortable" data-sort="촬영예정일">촬영일 <span class="sort-arrow">▲</span></th>
+            <th class="sortable" data-sort="계약금액" style="text-align:right;">계약금액 <span class="sort-arrow">▲</span></th>
+            <th>드론업체</th>
+            <th class="sortable" data-sort="updatedAt">수정일 <span class="sort-arrow">▲</span></th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div id="empty" style="display:none;">
+        <div class="empty-state">
+          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-title">등록된 현장이 없습니다</div>
+          <div class="empty-state-desc">우측 상단의 <strong>신규 현장 등록</strong> 버튼으로 시작하세요</div>
+        </div>
+      </div>
+    </div>
+    </div><!-- /view-list -->
+
+    <!-- ===== CALENDAR VIEW ===== -->
+    <div id="view-calendar">
+      <div class="cal-wrap">
+        <div class="cal-header">
+          <div style="display:flex;align-items:center;gap:16px;">
+            <div class="cal-month" id="cal-month-label"></div>
+            <div class="cal-legend">
+              <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--gold);"></div>촬영 예정</div>
+              <div class="cal-legend-item"><div class="cal-legend-dot" style="background:var(--green);"></div>촬영 완료</div>
+            </div>
+          </div>
+          <div class="cal-nav">
+            <button class="cal-today-btn" id="cal-btn-today">오늘</button>
+            <button class="cal-nav-btn" id="cal-btn-prev">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <button class="cal-nav-btn" id="cal-btn-next">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="cal-grid-head">
+          <div class="cal-dow">일</div><div class="cal-dow">월</div><div class="cal-dow">화</div>
+          <div class="cal-dow">수</div><div class="cal-dow">목</div><div class="cal-dow">금</div><div class="cal-dow">토</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+      </div>
+
+      <div class="cal-summary">
+        <div class="cal-sum-card">
+          <div class="cal-sum-label">이번 달 촬영 예정</div>
+          <div class="cal-sum-val" id="cal-sum-scheduled">0<span class="unit">건</span></div>
+        </div>
+        <div class="cal-sum-card">
+          <div class="cal-sum-label">이번 달 촬영 완료</div>
+          <div class="cal-sum-val" id="cal-sum-shot">0<span class="unit">건</span></div>
+        </div>
+        <div class="cal-sum-card">
+          <div class="cal-sum-label">다음 촬영까지</div>
+          <div class="cal-sum-val" id="cal-sum-next">—</div>
+        </div>
+      </div>
+    </div><!-- /view-calendar -->
+  </main>
+</div>
+
+<!-- MODAL: ADD/EDIT -->
+<div class="modal-backdrop" id="modal-edit">
+  <div class="modal">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="modal-title">신규 현장 등록</div>
+        <div style="font-size:11px;color:var(--ink-mute);margin-top:2px;" id="modal-sub"></div>
+      </div>
+      <button class="modal-close" data-close>×</button>
+    </div>
+    <div class="modal-body">
+      <form id="form-edit">
+        <input type="hidden" id="f-id">
+
+        <!-- 현장 정보 -->
+        <div class="form-section">
+          <div class="form-section-title">📍 현장 정보</div>
+          <div class="form-grid">
+            <div class="form-field" style="grid-column:1/-1;">
+              <label class="form-label">현장명 (아파트명) <span class="req">*</span></label>
+              <input type="text" class="form-input" id="f-현장명" required placeholder="예: 유림아파트">
+            </div>
+            <div class="form-field" style="grid-column:1/-1;">
+              <label class="form-label">주소</label>
+              <input type="text" class="form-input" id="f-주소" placeholder="예: 경기도 OO시 OO구 OO로 123">
+            </div>
+          </div>
+          <div class="form-grid cols-3" style="margin-top:14px;">
+            <div class="form-field">
+              <label class="form-label">동수</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-동수" min="0"><span class="input-suffix">동</span></div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">세대수</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-세대수" min="0"><span class="input-suffix">세대</span></div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">최고 층수</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-층수" min="0"><span class="input-suffix">층</span></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 시공사 -->
+        <div class="form-section">
+          <div class="form-section-title">🏗️ 시공사 / 발주처</div>
+          <div class="form-grid cols-3">
+            <div class="form-field">
+              <label class="form-label">시공사 / 발주처</label>
+              <input type="text" class="form-input" id="f-시공사" placeholder="예: ㈜OO건설">
+            </div>
+            <div class="form-field">
+              <label class="form-label">담당자</label>
+              <input type="text" class="form-input" id="f-시공사담당자" placeholder="홍길동 부장">
+            </div>
+            <div class="form-field">
+              <label class="form-label">담당자 연락처</label>
+              <input type="text" class="form-input" id="f-시공사연락처" placeholder="010-0000-0000">
+            </div>
+          </div>
+        </div>
+
+        <!-- 드론업체 -->
+        <div class="form-section">
+          <div class="form-section-title">🚁 드론 촬영업체</div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">드론업체</label>
+              <input type="text" class="form-input" id="f-드론업체" list="drone-list" placeholder="DOI">
+              <datalist id="drone-list">
+                <option value="DOI">
+                <option value="자체">
+              </datalist>
+            </div>
+            <div class="form-field">
+              <label class="form-label">드론업체 담당자</label>
+              <input type="text" class="form-input" id="f-드론담당자" placeholder="문원준 대표">
+            </div>
+          </div>
+        </div>
+
+        <!-- 일정 (계약체결일 제거) -->
+        <div class="form-section">
+          <div class="form-section-title">📅 일정</div>
+          <div class="form-grid cols-3">
+            <div class="form-field">
+              <label class="form-label">문의 접수일</label>
+              <input type="date" class="form-input" id="f-문의접수일">
+            </div>
+            <div class="form-field">
+              <label class="form-label">견적 발송일</label>
+              <input type="date" class="form-input" id="f-견적발송일">
+            </div>
+            <div class="form-field">
+              <label class="form-label">촬영 예정일</label>
+              <input type="date" class="form-input" id="f-촬영예정일">
+            </div>
+            <div class="form-field">
+              <label class="form-label">촬영 완료일</label>
+              <input type="date" class="form-input" id="f-촬영완료일">
+            </div>
+            <div class="form-field">
+              <label class="form-label">보고서 제출일</label>
+              <input type="date" class="form-input" id="f-보고서제출일">
+            </div>
+            <div class="form-field">
+              <label class="form-label">정산 완료일</label>
+              <input type="date" class="form-input" id="f-정산완료일">
+            </div>
+          </div>
+        </div>
+
+        <!-- 금액 -->
+        <div class="form-section">
+          <div class="form-section-title">💰 금액</div>
+          <div class="form-grid cols-3">
+            <div class="form-field">
+              <label class="form-label">견적 금액 (VAT별도)</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-견적금액" min="0" step="10000"><span class="input-suffix">원</span></div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">계약 금액 (VAT별도)</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-계약금액" min="0" step="10000"><span class="input-suffix">원</span></div>
+            </div>
+            <div class="form-field">
+              <label class="form-label">드론 출장비 (을 지급)</label>
+              <div class="input-with-suffix"><input type="number" class="form-input" id="f-드론출장비" min="0" step="10000"><span class="input-suffix">원</span></div>
+            </div>
+          </div>
+          <div class="form-grid" style="margin-top:8px;">
+            <div class="form-field" style="grid-column:1/-1;">
+              <div style="background:var(--blue-soft);padding:10px 14px;border-radius:7px;font-size:12px;display:flex;justify-content:space-between;">
+                <span style="color:var(--ink-soft);font-weight:600;">예상 마진 (계약 - 출장비)</span>
+                <span id="f-margin" style="color:var(--navy);font-weight:800;">0 원</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 단계 / 메모 -->
+        <div class="form-section">
+          <div class="form-section-title">🚦 단계 / 메모</div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label class="form-label">현재 단계 <span class="req">*</span></label>
+              <select class="form-select" id="f-단계" required></select>
+            </div>
+            <div class="form-field">
+              <label class="form-label">우선순위</label>
+              <select class="form-select" id="f-우선순위">
+                <option value="">보통</option>
+                <option value="높음">⭐ 높음 (핀 고정)</option>
+              </select>
+            </div>
+            <div class="form-field" style="grid-column:1/-1;">
+              <label class="form-label">메모</label>
+              <textarea class="form-textarea" id="f-메모" rows="3" placeholder="특이사항, 협의 내용, 주의점 등"></textarea>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+    <div class="modal-foot">
+      <div class="btn-group">
+        <button class="btn btn-danger" id="btn-delete" style="display:none;">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          삭제
+        </button>
+      </div>
+      <div class="btn-group">
+        <button class="btn btn-ghost" data-close>취소</button>
+        <button class="btn btn-primary" id="btn-save">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          저장
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DETAIL -->
+<div class="modal-backdrop" id="modal-detail">
+  <div class="modal" style="max-width:680px;">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title" id="d-title">현장 상세</div>
+        <div style="font-size:11px;color:var(--ink-mute);margin-top:2px;" id="d-sub"></div>
+      </div>
+      <button class="modal-close" data-close>×</button>
+    </div>
+    <div class="modal-body" id="d-body"></div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" data-close>닫기</button>
+      <div class="btn-group">
+        <button class="btn btn-secondary" id="d-edit">
+          <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          수정
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'pour_drone_dashboard_v1';
+
+const STAGES = [
+  { key:'문의접수',  label:'문의접수',  short:'문의',     badge:'badge-inquiry'   },
+  { key:'견적발송',  label:'견적발송',  short:'견적',     badge:'badge-quote'     },
+  { key:'계약체결',  label:'계약체결',  short:'계약',     badge:'badge-contract'  },
+  { key:'촬영예정',  label:'촬영예정',  short:'촬영예정', badge:'badge-scheduled' },
+  { key:'촬영완료',  label:'촬영완료',  short:'촬영완료', badge:'badge-shot'      },
+  { key:'보고서제출',label:'보고서제출',short:'보고서',   badge:'badge-report'    },
+  { key:'정산완료',  label:'정산완료',  short:'정산',     badge:'badge-paid'      },
+  { key:'취소/보류', label:'취소/보류', short:'취소',     badge:'badge-cancel'    },
+];
+const stageMap = Object.fromEntries(STAGES.map(s=>[s.key,s]));
+
+let state={items:[],filter:'all',stageFilter:'',droneFilter:'',search:'',sort:{key:'updatedAt',dir:'desc'},editingId:null,detailId:null};
+
+function load(){try{const r=localStorage.getItem(STORAGE_KEY);if(r){const d=JSON.parse(r);state.items=Array.isArray(d)?d:(d.items||[]);}}catch(e){state.items=[];}}
+function save(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state.items));}catch(e){toast('저장 실패: '+e.message,'error');}}
+function uid(){return 'site_'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function fmtMoney(n){if(n==null||n===''||isNaN(n))return '—';return Number(n).toLocaleString('ko-KR');}
+function fmtMoneyShort(n){if(!n||isNaN(n))return '—';n=Number(n);if(n>=100000000)return(n/100000000).toFixed(n%100000000===0?0:1)+'억';if(n>=10000)return Math.round(n/10000).toLocaleString()+'만';return n.toLocaleString();}
+function fmtDate(s){if(!s)return '';const d=new Date(s);if(isNaN(d))return s;return d.toLocaleDateString('ko-KR',{year:'2-digit',month:'2-digit',day:'2-digit'}).replace(/\.\s*$/,'').replace(/\.\s/g,'.');}
+function todayISO(){return new Date().toISOString().slice(0,10);}
+function daysBetween(a,b){if(!a||!b)return null;return Math.round((new Date(b)-new Date(a))/(1000*60*60*24));}
+function thisMonth(s){if(!s)return false;const d=new Date(s),n=new Date();return d.getFullYear()===n.getFullYear()&&d.getMonth()===n.getMonth();}
+function esc(s){if(s==null)return '';return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+let toastTimer=null;
+function toast(msg,type=''){const el=document.getElementById('toast');el.textContent=msg;el.className='toast show '+type;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),2200);}
+
+function getActive(items){return items.filter(i=>!['문의접수','견적발송','정산완료','취소/보류'].includes(i.단계));}
+function getInquiry(items){return items.filter(i=>['문의접수','견적발송'].includes(i.단계));}
+function getDone(items){return items.filter(i=>i.단계==='정산완료');}
+function applyFilter(items){switch(state.filter){case'active':return getActive(items);case'inquiry':return getInquiry(items);case'done':return getDone(items);default:return items.slice();}}
+
+function renderStats(){
+  const items=state.items;
+  const active=getActive(items);const inquiry=getInquiry(items);
+  const monthContractSum=items.filter(i=>i.계약체결일&&thisMonth(i.계약체결일)).reduce((s,i)=>s+Number(i.계약금액||0),0);
+  const monthPaidSum=items.filter(i=>i.정산완료일&&thisMonth(i.정산완료일)).reduce((s,i)=>s+Number(i.계약금액||0),0);
+  document.getElementById('s-active').innerHTML=active.length+'<span class="unit">건</span>';
+  document.getElementById('s-month-contract').innerHTML=fmtMoneyShort(monthContractSum)+'<span class="unit">원</span>';
+  document.getElementById('s-month-paid').innerHTML=fmtMoneyShort(monthPaidSum)+'<span class="unit">원</span>';
+  document.getElementById('s-inquiry').innerHTML=inquiry.length+'<span class="unit">건</span>';
+  document.getElementById('nav-count-all').textContent=items.length;
+  document.getElementById('nav-count-active').textContent=active.length;
+  document.getElementById('nav-count-inquiry').textContent=inquiry.length;
+  document.getElementById('nav-count-done').textContent=getDone(items).length;
+}
+
+function renderPipeline(){
+  const flow=document.getElementById('pipeline-flow');
+  flow.innerHTML=STAGES.map(s=>{const count=state.items.filter(i=>i.단계===s.key).length;const cls=count>0?'has':'empty';return`<div class="pipe-stage ${cls}" data-stage="${s.key}"><div class="pipe-stage-num">${count}</div><div class="pipe-stage-label">${s.short}</div></div>`;}).join('');
+  flow.querySelectorAll('.pipe-stage').forEach(el=>{el.addEventListener('click',()=>{state.stageFilter=state.stageFilter===el.dataset.stage?'':el.dataset.stage;document.getElementById('filter-stage').value=state.stageFilter;renderTable();});});
+}
+
+function renderAlerts(){
+  const items=state.items;const today=new Date(todayISO());const alerts=[];
+  items.forEach(i=>{
+    if(i.촬영예정일&&!i.촬영완료일&&new Date(i.촬영예정일)<today){const d=daysBetween(i.촬영예정일,todayISO());alerts.push({type:d>3?'crit':'warn',item:i,msg:`촬영 예정일 ${d}일 경과`,sortKey:-d});}
+    if(i.촬영완료일&&!i.보고서제출일){const d=daysBetween(i.촬영완료일,todayISO());if(d>=10)alerts.push({type:d>14?'crit':'warn',item:i,msg:`보고서 제출 ${d}일 경과`,sortKey:-d});}
+    if(i.보고서제출일&&!i.정산완료일){const d=daysBetween(i.보고서제출일,todayISO());if(d>=30)alerts.push({type:'warn',item:i,msg:`정산 ${d}일 경과`,sortKey:-d});}
+  });
+  alerts.sort((a,b)=>a.sortKey-b.sortKey);
+  const list=document.getElementById('alert-list');
+  if(alerts.length===0){list.innerHTML='<div class="alert-empty">주의 항목이 없습니다 ✓</div>';}
+  else{list.innerHTML=alerts.slice(0,5).map(a=>`<div class="alert-item" data-id="${a.item.id}"><div class="alert-dot ${a.type}"></div><div class="alert-name">${esc(a.item.현장명||'(이름 없음)')}</div><div class="alert-meta">${a.msg}</div></div>`).join('');list.querySelectorAll('.alert-item').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.id)));}
+  const upcoming=items.filter(i=>i.촬영예정일&&!i.촬영완료일&&new Date(i.촬영예정일)>=today).sort((a,b)=>new Date(a.촬영예정일)-new Date(b.촬영예정일)).slice(0,5);
+  const ulist=document.getElementById('upcoming-list');
+  if(upcoming.length===0){ulist.innerHTML='<div class="alert-empty">예정된 일정이 없습니다</div>';}
+  else{ulist.innerHTML=upcoming.map(i=>{const d=daysBetween(todayISO(),i.촬영예정일);const meta=d===0?'오늘':`D-${d}`;return`<div class="alert-item" data-id="${i.id}"><div class="alert-dot info"></div><div class="alert-name">${esc(i.현장명||'(이름 없음)')}</div><div class="alert-meta">${meta} · ${fmtDate(i.촬영예정일)}</div></div>`;}).join('');ulist.querySelectorAll('.alert-item').forEach(el=>el.addEventListener('click',()=>openDetail(el.dataset.id)));}
+}
+
+function renderTable(){
+  let items=applyFilter(state.items);
+  if(state.stageFilter)items=items.filter(i=>i.단계===state.stageFilter);
+  if(state.droneFilter)items=items.filter(i=>(i.드론업체||'')===state.droneFilter);
+  if(state.search){const q=state.search.toLowerCase();items=items.filter(i=>(i.현장명||'').toLowerCase().includes(q)||(i.시공사||'').toLowerCase().includes(q)||(i.주소||'').toLowerCase().includes(q)||(i.시공사담당자||'').toLowerCase().includes(q)||(i.메모||'').toLowerCase().includes(q));}
+  const{key,dir}=state.sort;
+  items.sort((a,b)=>{let av=a[key],bv=b[key];if(key==='계약금액'){av=Number(av||0);bv=Number(bv||0);}if(av==null)av='';if(bv==null)bv='';if((a.우선순위==='높음')!==(b.우선순위==='높음'))return a.우선순위==='높음'?-1:1;if(av<bv)return dir==='asc'?-1:1;if(av>bv)return dir==='asc'?1:-1;return 0;});
+  const tbody=document.getElementById('tbody');const empty=document.getElementById('empty');
+  if(items.length===0){tbody.innerHTML='';empty.style.display='block';}
+  else{
+    empty.style.display='none';
+    tbody.innerHTML=items.map(i=>{const stage=stageMap[i.단계]||stageMap['문의접수'];const subParts=[];if(i.동수)subParts.push(i.동수+'동');if(i.세대수)subParts.push(i.세대수+'세대');const sub=subParts.join(' · ');const pin=i.우선순위==='높음'?'<span class="row-pin"></span>':'';return`<tr data-id="${i.id}"><td><div class="cell-name">${pin}${esc(i.현장명||'(이름 없음)')}</div>${sub?`<div class="cell-name-sub">${sub}</div>`:''}</td><td><div>${esc(i.시공사||'<span class="cell-empty">-</span>')}</div>${i.시공사담당자?`<div class="cell-name-sub">${esc(i.시공사담당자)}</div>`:''}</td><td><span class="badge ${stage.badge}">${stage.label}</span></td><td class="cell-date">${i.촬영예정일?fmtDate(i.촬영예정일):'<span class="cell-empty">미정</span>'}</td><td style="text-align:right;"><div class="cell-money">${i.계약금액?fmtMoney(i.계약금액)+'원':'<span class="cell-empty">-</span>'}</div>${i.견적금액&&!i.계약금액?`<div class="cell-money-sub">견적: ${fmtMoneyShort(i.견적금액)}원</div>`:''}</td><td>${esc(i.드론업체||'<span class="cell-empty">-</span>')}</td><td class="cell-date">${i.updatedAt?fmtDate(i.updatedAt):''}</td></tr>`;}).join('');
+    tbody.querySelectorAll('tr').forEach(tr=>tr.addEventListener('click',()=>openDetail(tr.dataset.id)));
+  }
+  document.getElementById('result-count').textContent=`${items.length}건 표시 (전체 ${state.items.length}건)`;
+  document.querySelectorAll('thead th.sortable').forEach(th=>{th.classList.remove('sort-asc','sort-desc');if(th.dataset.sort===state.sort.key){th.classList.add(state.sort.dir==='asc'?'sort-asc':'sort-desc');th.querySelector('.sort-arrow').textContent=state.sort.dir==='asc'?'▲':'▼';}else th.querySelector('.sort-arrow').textContent='▲';});
+}
+
+function populateFilters(){
+  document.getElementById('filter-stage').innerHTML='<option value="">전체 단계</option>'+STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('');
+  document.getElementById('f-단계').innerHTML=STAGES.map(s=>`<option value="${s.key}">${s.label}</option>`).join('');
+  const drones=[...new Set(state.items.map(i=>i.드론업체).filter(Boolean))];
+  document.getElementById('filter-drone').innerHTML='<option value="">전체 드론업체</option>'+drones.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+}
+
+function updatePageTitle(){
+  const titles={all:['전체 현장','드론 진단 현장의 문의·진행·정산을 관리합니다'],active:['진행 중 현장','계약 ~ 보고서 제출 단계의 현장'],inquiry:['문의 단계 현장','문의 접수 및 견적 발송 단계'],done:['정산 완료 현장','입금까지 완료된 종료 건']};
+  const[t,s]=titles[state.filter]||titles.all;
+  document.getElementById('page-title').textContent=t;document.getElementById('page-sub').textContent=s;
+  document.querySelectorAll('.nav-item[data-filter]').forEach(el=>el.classList.toggle('active',el.dataset.filter===state.filter));
+}
+
+function renderAll(){
+  populateFilters();renderStats();renderPipeline();renderAlerts();renderTable();updatePageTitle();
+  if(state.currentView==='calendar') renderCalendar();
+}
+
+const modalEdit=document.getElementById('modal-edit');
+const modalDetail=document.getElementById('modal-detail');
+
+function openEdit(item){
+  state.editingId=item?item.id:null;
+  document.getElementById('modal-title').textContent=item?'현장 수정':'신규 현장 등록';
+  document.getElementById('modal-sub').textContent=item?`등록일: ${fmtDate(item.createdAt)} · 수정일: ${fmtDate(item.updatedAt)}`:'';
+  document.getElementById('btn-delete').style.display=item?'inline-flex':'none';
+  document.getElementById('form-edit').reset();
+  const data=item||{단계:'문의접수',문의접수일:todayISO()};
+  document.getElementById('f-id').value=data.id||'';
+  document.getElementById('f-현장명').value=data.현장명||'';
+  document.getElementById('f-주소').value=data.주소||'';
+  document.getElementById('f-동수').value=data.동수||'';
+  document.getElementById('f-세대수').value=data.세대수||'';
+  document.getElementById('f-층수').value=data.층수||'';
+  document.getElementById('f-시공사').value=data.시공사||'';
+  document.getElementById('f-시공사담당자').value=data.시공사담당자||'';
+  document.getElementById('f-시공사연락처').value=data.시공사연락처||'';
+  // 드론업체: 기존값 있으면 유지, 신규면 기본값 DOI
+  document.getElementById('f-드론업체').value=(data.드론업체!=null&&data.드론업체!=='')?data.드론업체:'DOI';
+  document.getElementById('f-드론담당자').value=data.드론담당자||'';
+  document.getElementById('f-문의접수일').value=data.문의접수일||'';
+  document.getElementById('f-견적발송일').value=data.견적발송일||'';
+  document.getElementById('f-촬영예정일').value=data.촬영예정일||'';
+  document.getElementById('f-촬영완료일').value=data.촬영완료일||'';
+  document.getElementById('f-보고서제출일').value=data.보고서제출일||'';
+  document.getElementById('f-정산완료일').value=data.정산완료일||'';
+  document.getElementById('f-견적금액').value=data.견적금액||'';
+  document.getElementById('f-계약금액').value=data.계약금액||'';
+  document.getElementById('f-드론출장비').value=data.드론출장비||'';
+  document.getElementById('f-단계').value=data.단계||'문의접수';
+  document.getElementById('f-우선순위').value=data.우선순위||'';
+  document.getElementById('f-메모').value=data.메모||'';
+  updateMargin();
+  modalEdit.classList.add('show');
+  setTimeout(()=>document.getElementById('f-현장명').focus(),100);
+}
+
+function updateMargin(){
+  const c=Number(document.getElementById('f-계약금액').value||0);
+  const d=Number(document.getElementById('f-드론출장비').value||0);
+  const m=c-d;
+  document.getElementById('f-margin').textContent=(m>=0?'+':'')+fmtMoney(m)+' 원';
+  document.getElementById('f-margin').style.color=m>=0?'var(--navy)':'var(--red)';
+}
+
+function closeModals(){modalEdit.classList.remove('show');modalDetail.classList.remove('show');state.editingId=null;state.detailId=null;}
+
+function saveItem(){
+  const id=document.getElementById('f-id').value||uid();
+  const 현장명=document.getElementById('f-현장명').value.trim();
+  if(!현장명){toast('현장명을 입력해주세요','error');return;}
+  const 단계=document.getElementById('f-단계').value;
+  const existing=state.items.find(i=>i.id===id);
+  const item={
+    id,현장명,
+    주소:document.getElementById('f-주소').value.trim(),
+    동수:document.getElementById('f-동수').value||'',
+    세대수:document.getElementById('f-세대수').value||'',
+    층수:document.getElementById('f-층수').value||'',
+    시공사:document.getElementById('f-시공사').value.trim(),
+    시공사담당자:document.getElementById('f-시공사담당자').value.trim(),
+    시공사연락처:document.getElementById('f-시공사연락처').value.trim(),
+    드론업체:document.getElementById('f-드론업체').value.trim(),
+    드론담당자:document.getElementById('f-드론담당자').value.trim(),
+    문의접수일:document.getElementById('f-문의접수일').value,
+    견적발송일:document.getElementById('f-견적발송일').value,
+    촬영예정일:document.getElementById('f-촬영예정일').value,
+    촬영완료일:document.getElementById('f-촬영완료일').value,
+    보고서제출일:document.getElementById('f-보고서제출일').value,
+    정산완료일:document.getElementById('f-정산완료일').value,
+    견적금액:document.getElementById('f-견적금액').value||'',
+    계약금액:document.getElementById('f-계약금액').value||'',
+    드론출장비:document.getElementById('f-드론출장비').value||'',
+    단계,
+    우선순위:document.getElementById('f-우선순위').value,
+    메모:document.getElementById('f-메모').value.trim(),
+    createdAt:existing?existing.createdAt:new Date().toISOString(),
+    updatedAt:new Date().toISOString(),
+  };
+  if(existing){Object.assign(existing,item);toast('수정되었습니다','success');}
+  else{state.items.unshift(item);toast('현장이 등록되었습니다','success');}
+  save();closeModals();renderAll();
+}
+
+function deleteItem(){
+  const id=document.getElementById('f-id').value;
+  const item=state.items.find(i=>i.id===id);
+  if(!item)return;
+  if(!confirm(`"${item.현장명}" 현장을 정말 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`))return;
+  state.items=state.items.filter(i=>i.id!==id);
+  save();closeModals();renderAll();toast('삭제되었습니다','success');
+}
+
+function openDetail(id){
+  const item=state.items.find(i=>i.id===id);if(!item)return;
+  state.detailId=id;
+  const stage=stageMap[item.단계]||stageMap['문의접수'];
+  document.getElementById('d-title').innerHTML=`${item.우선순위==='높음'?'<span class="row-pin"></span>':''}${esc(item.현장명||'(이름 없음)')} <span class="badge ${stage.badge}" style="margin-left:8px;font-size:11px;">${stage.label}</span>`;
+  document.getElementById('d-sub').textContent=item.주소||'주소 미입력';
+  const margin=Number(item.계약금액||0)-Number(item.드론출장비||0);
+  const rows=[
+    ['현장 규모',[item.동수&&item.동수+'동',item.세대수&&item.세대수+'세대',item.층수&&item.층수+'층'].filter(Boolean).join(' · ')],
+    ['시공사',item.시공사],
+    ['시공사 담당',[item.시공사담당자,item.시공사연락처].filter(Boolean).join(' · ')],
+    ['드론업체',[item.드론업체,item.드론담당자].filter(Boolean).join(' / ')],
+    ['문의 접수일',fmtDate(item.문의접수일)],
+    ['견적 발송일',fmtDate(item.견적발송일)],
+    ['촬영 예정일',fmtDate(item.촬영예정일)],
+    ['촬영 완료일',fmtDate(item.촬영완료일)],
+    ['보고서 제출일',fmtDate(item.보고서제출일)],
+    ['정산 완료일',fmtDate(item.정산완료일)],
+    ['견적 금액',item.견적금액?fmtMoney(item.견적금액)+' 원 (VAT별도)':''],
+    ['계약 금액',item.계약금액?fmtMoney(item.계약금액)+' 원 (VAT별도)':''],
+    ['드론 출장비',item.드론출장비?fmtMoney(item.드론출장비)+' 원':''],
+    ['예상 마진',item.계약금액?`<span style="color:${margin>=0?'var(--green)':'var(--red)'};font-weight:800;">${margin>=0?'+':''}${fmtMoney(margin)} 원</span>`:''],
+    ['메모',item.메모?esc(item.메모).replace(/\n/g,'<br>'):''],
+  ];
+  document.getElementById('d-body').innerHTML=`<div style="display:flex;flex-direction:column;gap:1px;background:var(--line-soft);border-radius:8px;overflow:hidden;border:1px solid var(--line);">${rows.map(([label,val])=>`<div class="detail-row"><div class="detail-label">${label}</div><div class="detail-value ${!val?'empty':''}">${val||'미입력'}</div></div>`).join('')}</div>`;
+  modalDetail.classList.add('show');
+}
+
+function exportCSV(){
+  if(state.items.length===0){toast('내보낼 데이터가 없습니다','error');return;}
+  const cols=['현장명','주소','동수','세대수','층수','시공사','시공사담당자','시공사연락처','드론업체','드론담당자','문의접수일','견적발송일','촬영예정일','촬영완료일','보고서제출일','정산완료일','견적금액','계약금액','드론출장비','단계','우선순위','메모'];
+  const rows=[cols.join(',')];
+  state.items.forEach(i=>{rows.push(cols.map(c=>{let v=i[c]==null?'':String(i[c]);if(v.includes(',')||v.includes('"')||v.includes('\n'))v='"'+v.replace(/"/g,'""')+'"';return v;}).join(','));});
+  const blob=new Blob(['\uFEFF'+rows.join('\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`POUR_드론관리_${todayISO()}.csv`;a.click();URL.revokeObjectURL(url);
+  toast('CSV 파일이 다운로드되었습니다','success');
+}
+
+function backupJSON(){
+  const blob=new Blob([JSON.stringify(state.items,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`POUR_드론관리_백업_${todayISO()}.json`;a.click();URL.revokeObjectURL(url);
+  toast('백업 파일이 다운로드되었습니다','success');
+}
+
+function importJSON(file){
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const data=JSON.parse(e.target.result);
+      if(!Array.isArray(data))throw new Error('JSON 배열 형식이 아닙니다');
+      if(!confirm(`${data.length}건의 데이터를 불러옵니다.\n현재 ${state.items.length}건과 병합할까요?\n(취소 시 기존 데이터가 모두 교체됩니다)`)){state.items=data;}
+      else{const ids=new Set(state.items.map(i=>i.id));data.forEach(d=>{if(!ids.has(d.id))state.items.push(d);});}
+      save();renderAll();toast('가져오기 완료','success');
+    }catch(err){toast('JSON 파싱 실패: '+err.message,'error');}
+  };
+  reader.readAsText(file);
+}
+
+function addSample(){
+  const samples=[
+    {id:uid(),현장명:'유림아파트',주소:'경기도 OO시 OO구',동수:5,세대수:320,층수:18,시공사:'㈜OO건설',시공사담당자:'김 부장',시공사연락처:'010-0000-0000',드론업체:'DOI',드론담당자:'문원준 대표',문의접수일:'2026-04-10',견적발송일:'2026-04-12',촬영예정일:'2026-04-25',촬영완료일:'2026-04-25',견적금액:'5500000',계약금액:'5500000',드론출장비:'1200000',단계:'촬영완료',우선순위:'높음',메모:'촬영 1시간 지각 발생 → 응대 가이드 적용 필요',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},
+    {id:uid(),현장명:'한빛아파트',주소:'서울 강남구',동수:3,세대수:180,층수:15,시공사:'㈜한빛건설',시공사담당자:'이 과장',드론업체:'DOI',드론담당자:'문원준 대표',문의접수일:'2026-04-22',견적발송일:'2026-04-25',견적금액:'3800000',단계:'견적발송',우선순위:'',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},
+    {id:uid(),현장명:'그린파크빌',주소:'경기 수원',동수:8,세대수:520,층수:25,시공사:'㈜그린건설',시공사담당자:'박 차장',시공사연락처:'02-000-0000',드론업체:'DOI',드론담당자:'문원준 대표',문의접수일:'2026-03-05',견적발송일:'2026-03-08',촬영예정일:'2026-03-22',촬영완료일:'2026-03-22',보고서제출일:'2026-04-02',정산완료일:'2026-04-15',견적금액:'8200000',계약금액:'8200000',드론출장비:'1800000',단계:'정산완료',우선순위:'',메모:'정상 진행 완료',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()},
+  ];
+  if(state.items.length>0&&!confirm('이미 데이터가 있습니다. 예시 3건을 추가하시겠습니까?'))return;
+  samples.forEach(s=>state.items.unshift(s));
+  save();renderAll();toast('예시 데이터 3건 추가됨','success');
+}
+
+/* ============================================================
+   CALENDAR
+   ============================================================ */
+let calState = { year: new Date().getFullYear(), month: new Date().getMonth() }; // 0-based month
+
+function switchView(view){
+  state.currentView = view;
+  const vList = document.getElementById('view-list');
+  const vCal  = document.getElementById('view-calendar');
+  const pageTitle = document.getElementById('page-title');
+  const pageSub   = document.getElementById('page-sub');
+  const btnSample = document.getElementById('btn-add-sample');
+
+  // nav highlight
+  document.querySelectorAll('.nav-item[data-filter]').forEach(el=>el.classList.remove('active'));
+  document.getElementById('nav-calendar').classList.remove('active');
+
+  if(view === 'calendar'){
+    vList.style.display = 'none';
+    vCal.style.display  = 'block';
+    document.getElementById('nav-calendar').classList.add('active');
+    pageTitle.textContent = '현장 캘린더';
+    pageSub.textContent   = '촬영 예정일·완료일을 월별로 확인합니다';
+    btnSample.style.display = 'none';
+    renderCalendar();
+  } else {
+    vList.style.display = 'block';
+    vCal.style.display  = 'none';
+    btnSample.style.display = '';
+    // re-activate correct list filter
+    document.querySelectorAll('.nav-item[data-filter]').forEach(el=>{
+      if(el.dataset.filter === state.filter) el.classList.add('active');
+    });
+    updatePageTitle();
+  }
+}
+
+function renderCalendar(){
+  const { year, month } = calState;
+  const MONTHS = ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'];
+  document.getElementById('cal-month-label').textContent = `${year}년 ${MONTHS[month]}`;
+
+  // build event map: key = 'YYYY-MM-DD'
+  const eventMap = {};
+  state.items.forEach(item => {
+    // 촬영예정일 (not yet completed)
+    if(item.촬영예정일){
+      const k = item.촬영예정일;
+      if(!eventMap[k]) eventMap[k] = [];
+      eventMap[k].push({ item, type: item.촬영완료일 ? 'ev-shot' : 'ev-scheduled' });
+    }
+    // 촬영완료일 (different date from 예정일)
+    if(item.촬영완료일 && item.촬영완료일 !== item.촬영예정일){
+      const k = item.촬영완료일;
+      if(!eventMap[k]) eventMap[k] = [];
+      eventMap[k].push({ item, type: 'ev-shot' });
+    }
+  });
+
+  // calendar grid: start from Sunday of the week containing the 1st
+  const firstDay = new Date(year, month, 1);
+  const startSun = new Date(firstDay);
+  startSun.setDate(1 - firstDay.getDay()); // go back to Sunday
+
+  const todayStr = todayISO();
+  const grid = document.getElementById('cal-grid');
+  const cells = [];
+  const cur = new Date(startSun);
+
+  // render 6 weeks (42 cells)
+  for(let i = 0; i < 42; i++){
+    const y = cur.getFullYear(), mo = cur.getMonth(), d = cur.getDate();
+    const dateStr = `${y}-${String(mo+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isOther  = mo !== month;
+    const isToday  = dateStr === todayStr;
+    const isSun    = cur.getDay() === 0;
+    const isSat    = cur.getDay() === 6;
+    const events   = eventMap[dateStr] || [];
+
+    let cls = 'cal-cell';
+    if(isOther) cls += ' other-month';
+    if(isToday) cls += ' is-today';
+    if(isSun)   cls += ' is-sunday';
+    if(isSat)   cls += ' is-saturday';
+
+    const MAX_SHOW = 3;
+    const shown = events.slice(0, MAX_SHOW);
+    const extra = events.length - MAX_SHOW;
+
+    const evHTML = shown.map(ev => {
+      const name = esc(ev.item.현장명 || '(이름 없음)');
+      const co   = ev.item.시공사 ? `<div class="ev-sub">${esc(ev.item.시공사)}</div>` : '';
+      return `<div class="cal-event ${ev.type}" data-id="${ev.item.id}">${name}${co}</div>`;
+    }).join('');
+
+    const moreHTML = extra > 0 ? `<div class="cal-more">+${extra}건 더보기</div>` : '';
+
+    cells.push(`<div class="${cls}">
+      <div class="cal-day-num">${d}</div>
+      <div class="cal-events">${evHTML}${moreHTML}</div>
+    </div>`);
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  grid.innerHTML = cells.join('');
+
+  // event click → open detail
+  grid.querySelectorAll('.cal-event[data-id]').forEach(el=>{
+    el.addEventListener('click', e => { e.stopPropagation(); openDetail(el.dataset.id); });
+  });
+
+  // summary cards
+  const isThisMonth = d => {
+    if(!d) return false;
+    return d.startsWith(`${year}-${String(month+1).padStart(2,'0')}`);
+  };
+  const scheduled = state.items.filter(i => i.촬영예정일 && isThisMonth(i.촬영예정일) && !i.촬영완료일).length;
+  const shot      = state.items.filter(i => i.촬영완료일 && isThisMonth(i.촬영완료일)).length;
+
+  document.getElementById('cal-sum-scheduled').innerHTML = `${scheduled}<span class="unit">건</span>`;
+  document.getElementById('cal-sum-shot').innerHTML      = `${shot}<span class="unit">건</span>`;
+
+  // next upcoming shoot
+  const today = new Date(todayStr);
+  const upcoming = state.items
+    .filter(i => i.촬영예정일 && !i.촬영완료일 && new Date(i.촬영예정일) >= today)
+    .sort((a,b) => new Date(a.촬영예정일) - new Date(b.촬영예정일));
+  if(upcoming.length){
+    const d = daysBetween(todayStr, upcoming[0].촬영예정일);
+    document.getElementById('cal-sum-next').innerHTML =
+      d === 0
+        ? `오늘<span class="unit"> · ${esc(upcoming[0].현장명)}</span>`
+        : `D-${d}<span class="unit"> · ${esc(upcoming[0].현장명)}</span>`;
+  } else {
+    document.getElementById('cal-sum-next').textContent = '예정 없음';
+  }
+}
+
+/* ============================================================
+   WIRE
+   ============================================================ */
+function wire(){
+  // list filter nav
+  document.querySelectorAll('.nav-item[data-filter]').forEach(el=>el.addEventListener('click',()=>{
+    state.filter=el.dataset.filter;state.stageFilter='';
+    document.getElementById('filter-stage').value='';
+    switchView('list');
+    renderAll();
+  }));
+
+  // calendar nav
+  document.getElementById('nav-calendar').addEventListener('click',()=>switchView('calendar'));
+
+  // calendar prev/next/today
+  document.getElementById('cal-btn-prev').addEventListener('click',()=>{
+    calState.month--;
+    if(calState.month<0){calState.month=11;calState.year--;}
+    renderCalendar();
+  });
+  document.getElementById('cal-btn-next').addEventListener('click',()=>{
+    calState.month++;
+    if(calState.month>11){calState.month=0;calState.year++;}
+    renderCalendar();
+  });
+  document.getElementById('cal-btn-today').addEventListener('click',()=>{
+    calState.year=new Date().getFullYear();calState.month=new Date().getMonth();
+    renderCalendar();
+  });
+
+  document.getElementById('btn-add').addEventListener('click',()=>openEdit(null));
+  document.getElementById('btn-add-sample').addEventListener('click',addSample);
+  let st;document.getElementById('search').addEventListener('input',e=>{clearTimeout(st);st=setTimeout(()=>{state.search=e.target.value;renderTable();},150);});
+  document.getElementById('filter-stage').addEventListener('change',e=>{state.stageFilter=e.target.value;renderTable();});
+  document.getElementById('filter-drone').addEventListener('change',e=>{state.droneFilter=e.target.value;renderTable();});
+  document.querySelectorAll('thead th.sortable').forEach(th=>th.addEventListener('click',()=>{const k=th.dataset.sort;if(state.sort.key===k)state.sort.dir=state.sort.dir==='asc'?'desc':'asc';else{state.sort.key=k;state.sort.dir='asc';}renderTable();}));
+  document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',closeModals));
+  [modalEdit,modalDetail].forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModals();}));
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModals();});
+  document.getElementById('btn-save').addEventListener('click',saveItem);
+  document.getElementById('btn-delete').addEventListener('click',deleteItem);
+  document.getElementById('form-edit').addEventListener('submit',e=>{e.preventDefault();saveItem();});
+  document.getElementById('d-edit').addEventListener('click',()=>{const item=state.items.find(i=>i.id===state.detailId);if(item){modalDetail.classList.remove('show');setTimeout(()=>openEdit(item),150);}});
+  ['f-계약금액','f-드론출장비'].forEach(id=>document.getElementById(id).addEventListener('input',updateMargin));
+  document.getElementById('f-단계').addEventListener('change',e=>{
+    const stage=e.target.value;const today=todayISO();
+    const fields={'문의접수':'f-문의접수일','견적발송':'f-견적발송일','촬영완료':'f-촬영완료일','보고서제출':'f-보고서제출일','정산완료':'f-정산완료일'};
+    const fid=fields[stage];if(fid){const el=document.getElementById(fid);if(!el.value)el.value=today;}
+  });
+  document.getElementById('btn-export').addEventListener('click',exportCSV);
+  document.getElementById('btn-backup').addEventListener('click',backupJSON);
+  document.getElementById('btn-import').addEventListener('click',()=>document.getElementById('import-file').click());
+  document.getElementById('import-file').addEventListener('change',e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value='';});
+}
+
+load();wire();renderAll();
+</script>
+</body>
+</html>
