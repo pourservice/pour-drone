@@ -6,6 +6,8 @@
 <title>POUR 드론 진단 관리 시스템</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.min.css">
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
 <style>
   :root{
     --navy:#1F3864;--navy-deep:#142647;--navy-soft:#2E4A7B;
@@ -44,7 +46,13 @@
   .main-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px;gap:20px;flex-wrap:wrap;}
   .page-title{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--ink);}
   .page-sub{font-size:12px;color:var(--ink-soft);margin-top:4px;}
-  .page-actions{display:flex;gap:8px;}
+  .page-actions{display:flex;gap:8px;align-items:center;}
+  .fb-status{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:-.2px;border:1px solid var(--line);background:#fff;color:var(--ink-soft);transition:all .2s;}
+  .fb-status.online{background:var(--green-soft);color:var(--green);border-color:transparent;}
+  .fb-status.offline{background:var(--red-soft);color:var(--red);border-color:transparent;}
+  .fb-dot{width:6px;height:6px;border-radius:50%;background:currentColor;}
+  .fb-status.online .fb-dot{animation:fbPulse 1.8s ease-in-out infinite;}
+  @keyframes fbPulse{0%,100%{opacity:1;}50%{opacity:.35;}}
   .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:600;transition:all .15s;border:1px solid transparent;}
   .btn-primary{background:var(--navy);color:#fff;}
   .btn-primary:hover{background:var(--navy-deep);box-shadow:var(--shadow-md);}
@@ -281,6 +289,7 @@
         <div class="page-sub" id="page-sub">드론 진단 현장의 문의·진행·정산을 관리합니다</div>
       </div>
       <div class="page-actions">
+        <span class="fb-status" id="fb-status"><span class="fb-dot"></span>연결 중...</span>
         <button class="btn btn-secondary" id="btn-add-sample">
           <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           예시 추가
@@ -622,6 +631,129 @@
 <script>
 const STORAGE_KEY = 'pour_drone_dashboard_v1';
 
+/* ============================================================
+   FIREBASE 연동
+   ============================================================ */
+const firebaseConfig = {
+  apiKey: "AIzaSyBjwDU9kcPd6CTvtD5V3nzahxwGLWHowGw",
+  authDomain: "pour-drone.firebaseapp.com",
+  databaseURL: "https://pour-drone-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "pour-drone",
+  storageBucket: "pour-drone.firebasestorage.app",
+  messagingSenderId: "108627676951",
+  appId: "1:108627676951:web:1b81e2a1c2c972e5c73152"
+};
+firebase.initializeApp(firebaseConfig);
+const fbDB = firebase.database();
+const FB_ROOT = fbDB.ref('drone/items');
+const FB_META = fbDB.ref('drone/meta');
+const FB_CONN = fbDB.ref('.info/connected');
+
+// 에코 루프 방지: 본인이 쓴 변경은 300ms 동안 수신 무시
+const FB_WRITE_GUARD = {};
+function fbGuard(id){
+  if(!id) return;
+  FB_WRITE_GUARD[id]=Date.now();
+  setTimeout(()=>{ if(FB_WRITE_GUARD[id] && Date.now()-FB_WRITE_GUARD[id]>=300) delete FB_WRITE_GUARD[id]; },350);
+}
+function fbIsGuarded(id){
+  return FB_WRITE_GUARD[id] && (Date.now()-FB_WRITE_GUARD[id]<300);
+}
+
+// 연결 상태 배지
+let fbConnected=false;
+FB_CONN.on('value', snap => {
+  fbConnected = snap.val()===true;
+  const el = document.getElementById('fb-status');
+  if(!el) return;
+  if(fbConnected){
+    el.className='fb-status online';
+    el.innerHTML='<span class="fb-dot"></span>실시간 연결됨';
+  } else {
+    el.className='fb-status offline';
+    el.innerHTML='<span class="fb-dot"></span>오프라인';
+  }
+});
+
+// 단일 항목 저장
+function fbSaveItem(item){
+  if(!item || !item.id) return;
+  fbGuard(item.id);
+  FB_ROOT.child(item.id).set(item).catch(e=>toast('동기화 실패: '+e.message,'error'));
+  FB_META.child('lastUpdate').set(firebase.database.ServerValue.TIMESTAMP);
+}
+
+// 단일 항목 삭제
+function fbDeleteItem(id){
+  if(!id) return;
+  fbGuard(id);
+  FB_ROOT.child(id).remove().catch(e=>toast('동기화 실패: '+e.message,'error'));
+  FB_META.child('lastUpdate').set(firebase.database.ServerValue.TIMESTAMP);
+}
+
+// 다중 항목 일괄 저장 (예시 추가, 가져오기용)
+function fbBulkSave(items){
+  if(!items || !items.length) return;
+  const updates={};
+  items.forEach(it=>{ if(it && it.id){ updates[it.id]=it; fbGuard(it.id); }});
+  FB_ROOT.update(updates).catch(e=>toast('동기화 실패: '+e.message,'error'));
+  FB_META.child('lastUpdate').set(firebase.database.ServerValue.TIMESTAMP);
+}
+
+// 실시간 구독 (다른 사용자의 변경 수신)
+function fbSubscribe(){
+  FB_ROOT.on('child_added', snap => {
+    if(fbIsGuarded(snap.key)) return;
+    const item = snap.val(); if(!item) return;
+    const idx = state.items.findIndex(i=>i.id===snap.key);
+    if(idx===-1){ state.items.unshift(item); renderAll(); }
+  });
+  FB_ROOT.on('child_changed', snap => {
+    if(fbIsGuarded(snap.key)) return;
+    const item = snap.val(); if(!item) return;
+    const idx = state.items.findIndex(i=>i.id===snap.key);
+    if(idx!==-1){ state.items[idx]=item; }
+    else { state.items.unshift(item); }
+    renderAll();
+  });
+  FB_ROOT.on('child_removed', snap => {
+    if(fbIsGuarded(snap.key)) return;
+    const idx = state.items.findIndex(i=>i.id===snap.key);
+    if(idx!==-1){ state.items.splice(idx,1); renderAll(); }
+  });
+}
+
+// 최초 로드 + localStorage 자동 마이그레이션
+async function fbInitialLoad(){
+  try{
+    const snap = await FB_ROOT.once('value');
+    const fbData = snap.val();
+    if(fbData){
+      state.items = Object.values(fbData);
+    } else {
+      // 클라우드 비어있음 → localStorage 데이터 확인 후 이전
+      const local = localStorage.getItem(STORAGE_KEY);
+      if(local){
+        try{
+          const parsed = JSON.parse(local);
+          const items = Array.isArray(parsed)?parsed:(parsed.items||[]);
+          if(items.length>0){
+            const updates={};
+            items.forEach(it=>{ if(!it.id) it.id=uid(); updates[it.id]=it; });
+            await FB_ROOT.update(updates);
+            state.items = items;
+            toast('기존 데이터 '+items.length+'건을 클라우드로 이전했습니다','success');
+          }
+        }catch(e){console.warn('migration parse err',e);}
+      }
+    }
+  }catch(e){
+    console.warn('fbInitialLoad err', e);
+    load(); // 폴백
+    toast('클라우드 로드 실패 - 로컬 데이터로 동작합니다','error');
+  }
+}
+
 const STAGES = [
   { key:'문의접수',  label:'문의접수',  short:'문의',     badge:'badge-inquiry'   },
   { key:'견적발송',  label:'견적발송',  short:'견적',     badge:'badge-quote'     },
@@ -813,7 +945,7 @@ function saveItem(){
   };
   if(existing){Object.assign(existing,item);toast('수정되었습니다','success');}
   else{state.items.unshift(item);toast('현장이 등록되었습니다','success');}
-  save();closeModals();renderAll();
+  save();fbSaveItem(item);closeModals();renderAll();
 }
 
 function deleteItem(){
@@ -822,7 +954,7 @@ function deleteItem(){
   if(!item)return;
   if(!confirm(`"${item.현장명}" 현장을 정말 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`))return;
   state.items=state.items.filter(i=>i.id!==id);
-  save();closeModals();renderAll();toast('삭제되었습니다','success');
+  save();fbDeleteItem(id);closeModals();renderAll();toast('삭제되었습니다','success');
 }
 
 function openDetail(id){
@@ -877,7 +1009,7 @@ function importJSON(file){
       if(!Array.isArray(data))throw new Error('JSON 배열 형식이 아닙니다');
       if(!confirm(`${data.length}건의 데이터를 불러옵니다.\n현재 ${state.items.length}건과 병합할까요?\n(취소 시 기존 데이터가 모두 교체됩니다)`)){state.items=data;}
       else{const ids=new Set(state.items.map(i=>i.id));data.forEach(d=>{if(!ids.has(d.id))state.items.push(d);});}
-      save();renderAll();toast('가져오기 완료','success');
+      save();fbBulkSave(state.items);renderAll();toast('가져오기 완료','success');
     }catch(err){toast('JSON 파싱 실패: '+err.message,'error');}
   };
   reader.readAsText(file);
@@ -891,7 +1023,7 @@ function addSample(){
   ];
   if(state.items.length>0&&!confirm('이미 데이터가 있습니다. 예시 3건을 추가하시겠습니까?'))return;
   samples.forEach(s=>state.items.unshift(s));
-  save();renderAll();toast('예시 데이터 3건 추가됨','success');
+  save();fbBulkSave(samples);renderAll();toast('예시 데이터 3건 추가됨','success');
 }
 
 /* ============================================================
@@ -1089,6 +1221,11 @@ function wire(){
 }
 
 load();wire();renderAll();
+(async()=>{
+  await fbInitialLoad();
+  renderAll();
+  fbSubscribe();
+})();
 </script>
 </body>
 </html>
